@@ -335,7 +335,7 @@ leap_open_create(struct xrt_frame_context *xfctx,
 	leap->exposure_us = (uint16_t)debug_get_num_option_leap_exposure();
 	leap->exposure_ui.val = &leap->exposure_us;
 	leap->exposure_ui.min = 50;
-	leap->exposure_ui.max = 1500;
+	leap->exposure_ui.max = 8000; // sensor ceiling at ~115 fps (one frame period)
 	leap->exposure_ui.step = 25;
 	uint8_t led0 = (uint8_t)debug_get_num_option_leap_leds();
 	leap->led_left = (led0 & 1) != 0;

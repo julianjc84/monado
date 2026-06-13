@@ -56,7 +56,7 @@ extern void leap_open_close(struct LeapOpen *);
 #define LEAP_INTER_W 1280 // L|R interleaved
 #define LEAP_FRAME_BYTES (LEAP_INTER_W * LEAP_EYE_H)
 
-DEBUG_GET_ONCE_NUM_OPTION(leap_exposure, "LEAP_OPEN_EXPOSURE", 200)
+DEBUG_GET_ONCE_NUM_OPTION(leap_exposure, "LEAP_OPEN_EXPOSURE", 8000) // bright: Mercury sees raw frames
 DEBUG_GET_ONCE_NUM_OPTION(leap_leds, "LEAP_OPEN_LEDS", 5) // 0b101 left+right
 
 struct leap_open_fs

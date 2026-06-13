@@ -610,7 +610,9 @@ static void
 on_draggable_u16_var(const char *name, void *ptr)
 {
 	struct u_var_draggable_u16 *d = (struct u_var_draggable_u16 *)ptr;
-	igDragScalar(name, ImGuiDataType_U16, d->val, d->step, &d->min, &d->max, NULL, ImGuiSliderFlags_None);
+	// Render as a slider (visible track, click-to-set) rather than a drag —
+	// it already carries min/max. Nicer for bounded controls like exposure.
+	igSliderScalar(name, ImGuiDataType_U16, d->val, &d->min, &d->max, NULL, ImGuiSliderFlags_None);
 }
 
 static void

@@ -299,8 +299,8 @@ gui_window_record_init(struct gui_record_window *rw)
 
 
 	// Setup the preview texture.
-	// 50% scale.
-	rw->texture.scale = 50.0;
+	// 100% scale by default.
+	rw->texture.scale = 100.0;
 	struct xrt_frame_sink *tmp = NULL;
 	rw->texture.ogl = gui_ogl_sink_create("View", &rw->texture.xfctx, &tmp);
 	u_sink_create_to_r8g8b8_r8g8b8a8_r8g8b8x8_or_l8(&rw->texture.xfctx, tmp, &tmp);

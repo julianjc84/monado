@@ -80,6 +80,10 @@ if(XRT_BUILD_DRIVER_HANDTRACKING)
 	target_link_libraries(st_gui PRIVATE drv_ht)
 endif()
 
+if(XRT_BUILD_DRIVER_LEAP_OPEN)
+	target_link_libraries(st_gui PRIVATE drv_leap_open)
+endif()
+
 if(XRT_BUILD_DRIVER_REMOTE)
 	target_link_libraries(st_gui PRIVATE drv_remote)
 endif()

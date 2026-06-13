@@ -1,5 +1,6 @@
 // Copyright 2019-2023, Collabora, Ltd.
 // Copyright 2026, NVIDIA CORPORATION.
+// Copyright 2026, OpenLeap.
 // SPDX-License-Identifier: BSL-1.0
 /*!
  * @file
@@ -12,7 +13,6 @@
 #include "xrt/xrt_device.h"
 #include "xrt/xrt_results.h"
 #include "xrt/xrt_config_have.h"
-#include "xrt/xrt_config_drivers.h"
 #include "xrt/xrt_config_drivers.h"
 
 #include "math/m_api.h"
@@ -34,6 +34,10 @@
 #include "gui_common.h"
 
 
+#ifdef XRT_BUILD_DRIVER_LEAP_OPEN
+#include "leap_open/leap_open_interface.h"
+#endif
+
 #ifdef XRT_BUILD_DRIVER_DEPTHAI
 #include "depthai/depthai_interface.h"
 #endif
@@ -43,7 +47,8 @@
 #endif
 
 
-#if defined(XRT_BUILD_DRIVER_DEPTHAI) && defined(XRT_BUILD_DRIVER_HANDTRACKING)
+#if defined(XRT_BUILD_DRIVER_HANDTRACKING) &&                                                                          \
+    (defined(XRT_BUILD_DRIVER_LEAP_OPEN) || defined(XRT_BUILD_DRIVER_DEPTHAI))
 
 
 void
@@ -51,24 +56,33 @@ gui_scene_hand_tracking_demo(struct gui_program *p)
 {
 	struct b_system_devices *bsysd = b_system_devices_allocate();
 	struct xrt_system_devices *xsysd = &bsysd->base;
-	struct depthai_slam_startup_settings settings = {0};
-	struct xrt_device *ht_dev;
+	struct xrt_device *ht_dev = NULL;
 
+	// ---- the camera frameserver + its stereo calibration ----
+	struct xrt_fs *the_fs = NULL;
+	struct t_stereo_camera_calibration *calib = NULL;
+
+#ifdef XRT_BUILD_DRIVER_LEAP_OPEN
+	// Original Leap Motion Controller on the open stack.
+	if (leap_open_create(&bsysd->xfctx, &calib, &the_fs) != 0) {
+		the_fs = NULL;
+	}
+#elif defined(XRT_BUILD_DRIVER_DEPTHAI)
+	struct depthai_slam_startup_settings settings = {0};
 	settings.frames_per_second = 60;
 	settings.half_size_ov9282 = false;
 	settings.want_cameras = true;
 	settings.want_imu = false;
-
-	struct xrt_fs *the_fs = depthai_fs_slam(&bsysd->xfctx, &settings);
+	the_fs = depthai_fs_slam(&bsysd->xfctx, &settings);
+	if (the_fs != NULL) {
+		depthai_fs_get_stereo_calibration(the_fs, &calib);
+	}
+#endif
 
 	if (the_fs == NULL) {
 		xrt_system_devices_destroy(&xsysd);
 		return;
 	}
-
-	struct t_stereo_camera_calibration *calib = NULL;
-	depthai_fs_get_stereo_calibration(the_fs, &calib);
-
 
 	struct xrt_slam_sinks *hand_sinks = NULL;
 
@@ -110,7 +124,7 @@ gui_scene_hand_tracking_demo(struct gui_program *p)
 }
 
 
-#else /* XRT_BUILD_DRIVER_DEPTHAI */
+#else /* no camera driver for hand tracking */
 
 
 void
@@ -120,4 +134,4 @@ gui_scene_hand_tracking_demo(struct gui_program *p)
 }
 
 
-#endif /* XRT_BUILD_DRIVER_DEPTHAI */
+#endif

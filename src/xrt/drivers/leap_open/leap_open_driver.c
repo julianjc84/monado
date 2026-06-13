@@ -74,7 +74,7 @@ struct leap_open_fs
 	uint16_t exposure_us; // backing value; exposure_ui.val points here
 	struct u_var_draggable_u16 exposure_ui;
 	bool auto_exposure;
-	uint8_t led_mask;
+	bool led_left, led_center, led_right; // the three IR LEDs (checkboxes)
 
 	// "send only on change" shadow state
 	uint16_t last_exposure;
@@ -138,9 +138,12 @@ leap_open_apply_controls(struct leap_open_fs *leap)
 		leap_open_set_ae(leap->rust, leap->auto_exposure);
 		leap->last_ae = leap->auto_exposure;
 	}
-	if (leap->led_mask != leap->last_leds) {
-		leap_open_set_leds(leap->rust, leap->led_mask);
-		leap->last_leds = leap->led_mask;
+	uint8_t mask = (uint8_t)((leap->led_left ? 1 : 0) |    //
+	                         (leap->led_center ? 2 : 0) |  //
+	                         (leap->led_right ? 4 : 0));
+	if (mask != leap->last_leds) {
+		leap_open_set_leds(leap->rust, mask);
+		leap->last_leds = mask;
 	}
 }
 
@@ -334,7 +337,10 @@ leap_open_create(struct xrt_frame_context *xfctx,
 	leap->exposure_ui.min = 50;
 	leap->exposure_ui.max = 1500;
 	leap->exposure_ui.step = 25;
-	leap->led_mask = (uint8_t)debug_get_num_option_leap_leds();
+	uint8_t led0 = (uint8_t)debug_get_num_option_leap_leds();
+	leap->led_left = (led0 & 1) != 0;
+	leap->led_center = (led0 & 2) != 0;
+	leap->led_right = (led0 & 4) != 0;
 	leap->auto_exposure = false;
 	leap->last_exposure = 0; // force first send
 	leap->last_leds = 0xff;
@@ -343,7 +349,9 @@ leap_open_create(struct xrt_frame_context *xfctx,
 	u_var_add_root(leap, "Leap Open (IR camera)", true);
 	u_var_add_draggable_u16(leap, &leap->exposure_ui, "Exposure (us)");
 	u_var_add_bool(leap, &leap->auto_exposure, "Auto-exposure");
-	u_var_add_u8(leap, &leap->led_mask, "IR LED mask (bit0=L bit1=C bit2=R)");
+	u_var_add_bool(leap, &leap->led_left, "IR LED: Left");
+	u_var_add_bool(leap, &leap->led_center, "IR LED: Center");
+	u_var_add_bool(leap, &leap->led_right, "IR LED: Right");
 	u_sink_debug_init(&leap->debug_sinks[0]);
 	u_sink_debug_init(&leap->debug_sinks[1]);
 	u_var_add_sink_debug(leap, &leap->debug_sinks[0], "Left IR");

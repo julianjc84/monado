@@ -144,13 +144,19 @@ leap_open_apply_controls(struct leap_open_fs *leap)
 	}
 }
 
-// De-interleave one eye out of the 1280x240 L|R buffer into a tight 640x240.
+// De-interleave one eye out of the 1280x240 buffer into a tight 640x240. The
+// Leap interleaves the eyes COLUMN-by-column (even pixels = left, odd = right),
+// not as side-by-side halves — matches the Rust save_frames / Python
+// frame[:, e::2] split the rest of the stack is calibrated against.
 static void
 leap_open_deinterleave(const uint8_t *raw, int eye, uint8_t *dst, size_t stride)
 {
 	for (int y = 0; y < LEAP_EYE_H; y++) {
-		const uint8_t *src = raw + (size_t)y * LEAP_INTER_W + (size_t)(eye * LEAP_EYE_W);
-		memcpy(dst + (size_t)y * stride, src, LEAP_EYE_W);
+		const uint8_t *src = raw + (size_t)y * LEAP_INTER_W + (size_t)eye; // eye 0=even, 1=odd
+		uint8_t *d = dst + (size_t)y * stride;
+		for (int x = 0; x < LEAP_EYE_W; x++) {
+			d[x] = src[x * 2];
+		}
 	}
 }
 

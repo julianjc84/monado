@@ -470,6 +470,46 @@ if(XRT_BUILD_DRIVER_HANDTRACKING)
 	list(APPEND ENABLED_DRIVERS ht)
 endif()
 
+if(XRT_BUILD_DRIVER_LEAP_OPEN)
+	# The Leap bring-up / streaming / control logic lives in OpenLeap's Rust
+	# driver, built as a staticlib (libopenleap.a) exporting the leap_open_* C
+	# ABI. Point LEAP_OPEN_RUST_DIR at it (default: sibling OpenLeap checkout).
+	set(LEAP_OPEN_RUST_DIR "${CMAKE_SOURCE_DIR}/../OpenLeap/rust-driver"
+	    CACHE PATH "Path to OpenLeap's rust-driver crate")
+	set(LEAP_OPEN_RUST_LIB "${LEAP_OPEN_RUST_DIR}/target/release/libopenleap.a")
+	add_custom_command(
+		OUTPUT "${LEAP_OPEN_RUST_LIB}"
+		COMMAND cargo build --release --manifest-path "${LEAP_OPEN_RUST_DIR}/Cargo.toml"
+		WORKING_DIRECTORY "${LEAP_OPEN_RUST_DIR}"
+		COMMENT "Building libopenleap.a (OpenLeap Rust C ABI)"
+		VERBATIM
+		)
+	add_custom_target(openleap_ffi_build DEPENDS "${LEAP_OPEN_RUST_LIB}")
+	add_library(openleap_ffi STATIC IMPORTED GLOBAL)
+	set_target_properties(openleap_ffi PROPERTIES IMPORTED_LOCATION "${LEAP_OPEN_RUST_LIB}")
+	add_dependencies(openleap_ffi openleap_ffi_build)
+
+	add_library(drv_leap_open STATIC leap_open/leap_open_driver.c leap_open/leap_open_interface.h)
+	target_link_libraries(
+		drv_leap_open
+		PRIVATE
+			xrt-interfaces
+			aux_os
+			aux_util
+			aux_tracking
+			drv_ht
+			openleap_ffi
+			# native libs the Rust staticlib pulls in (rusb -> libusb):
+			usb-1.0
+			pthread
+			dl
+			m
+			rt
+		)
+	target_link_libraries(drv_leap_open PRIVATE cjson)
+	list(APPEND ENABLED_DRIVERS leap_open)
+endif()
+
 if(XRT_BUILD_DRIVER_SURVIVE)
 	add_library(
 		drv_survive STATIC

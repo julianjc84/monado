@@ -10,6 +10,11 @@
 add_subdirectory(helpers)
 add_subdirectory(common)
 
+# Standalone Leap Open -> Mercury hand-tracking harness (no service/compositor)
+if(XRT_BUILD_DRIVER_LEAP_OPEN)
+	add_subdirectory(leap_open_ht)
+endif()
+
 # Monado management library
 if(XRT_FEATURE_SERVICE AND XRT_HAVE_LINUX)
 	add_subdirectory(libmonado)
